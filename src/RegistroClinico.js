@@ -1,0 +1,33 @@
+const ListaEnlazada = require("./ListaEnlazada");
+
+class RegistroClinico {
+    constructor() {
+        this.historiales = new Map();
+    }
+
+    registrarAtencion(mascota, atencion) {
+        if (typeof mascota !== "string" || mascota.trim() === "") {
+            throw new TypeError("mascota debe ser un nombre no vacío");
+        }
+        if (atencion === null || typeof atencion !== "object" || Array.isArray(atencion)) {
+            throw new TypeError("atencion debe ser un objeto");
+        }
+
+        if (!this.historiales.has(mascota)) {
+            this.historiales.set(mascota, new ListaEnlazada());
+        }
+        const historial = this.historiales.get(mascota);
+        historial.agregarAlFinal(atencion);
+        return historial;
+    }
+
+    obtenerHistorial(mascota) {
+        return this.historiales.get(mascota) ?? null;
+    }
+
+    obtenerMascotas() {
+        return Array.from(this.historiales.keys());
+    }
+}
+
+module.exports = RegistroClinico;
