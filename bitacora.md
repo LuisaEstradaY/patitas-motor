@@ -22,7 +22,7 @@ cabeza
 [02/02 Vacunación] -> null      [15/03 Control] -> [20/05 Limpieza] -> null
 ```
 
-El recorrido desde `cabeza` solo encuentra la vacunación. Los otros nodos siguen existiendo en memoria mientras haya referencias a ellos, pero ya no son alcanzables desde `cabeza`; el historial queda desconectado y no se puede recorrer desde su inicio.
+El recorrido desde `cabeza` solo encuentra la vacunación. Los otros nodos pueden seguir existiendo en memoria, pero ya no son alcanzables desde `cabeza`.
 
 ## MiniReto 2: cambios de referencias al insertar
 
@@ -33,22 +33,22 @@ Vacía:       cabeza=null, cola=null
              -- agregar A --> cabeza=cola
                          [A] -> null
 
-Un nodo:     cabeza                 cola
-               |                    |
-               v                    v
-              [A] -> null    -- agregar B -->
-               |                    |
-               v                    v
-              [A] ----------------> [B] -> null
+Un nodo:     cabeza=cola
+                 |
+                 v
+                [A] -> null
+             -- agregar B -->
+              cabeza   cola
+                 |      |
+                 v      v
+                [A] -> [B] -> null
 
 Varios:      cabeza                         cola
                |                              |
                v                              v
               [A] -> [B] -> ... -> [Z] -> null
-                                         -- agregar N -->
+             -- agregar N -->
               [A] -> [B] -> ... -> [Z] -> [N] -> null
-               ^                               ^
-             cabeza                           cola
 ```
 
 **Agregar al inicio**
@@ -73,13 +73,10 @@ Varios:      cabeza                         cola
                v                              v
               [A] -> [B] -> ... -> [Z] -> null
              -- agregar N -->
-              cabeza                         cola
-                 |                              |
-                 v                              v
-                [N] -> [A] -> [B] -> ... -> [Z] -> null
+              [N] -> [A] -> [B] -> ... -> [Z] -> null
 ```
 
-`agregarAlFinal` y `agregarAlInicio` solo actualizan un número fijo de referencias; ambos son **O(1)**. El primer nodo es a la vez cabeza y cola. `recorrer` y `aArreglo` son **O(n)**; `estaVacia` y `obtenerTamanio` son **O(1)**.
+`agregarAlFinal` y `agregarAlInicio` solo actualizan una cantidad fija de referencias: O(1). El primer nodo es cabeza y cola. Recorrer y convertir a arreglo son O(n); consultar vacío o tamaño es O(1).
 
 ## MiniReto 3: correcciones del historial
 
@@ -106,19 +103,19 @@ después:  cabeza -> [A] -> [B] -> null
                            cola
 ```
 
-`buscar`, `insertarDespuesDe` y `eliminar` son **O(n)** en el peor caso porque pueden recorrer la lista. Eliminar la cola de una lista simplemente enlazada requiere recorrerla para encontrar el nodo anterior: la cola no tiene una referencia hacia atrás. La lista conserva `cola.siguiente = null` después de la operación.
+Buscar, insertar después de una condición y eliminar son O(n) en el peor caso. Eliminar la cola de una lista simplemente enlazada requiere recorrerla para encontrar el nodo anterior, ya que la cola no apunta hacia atrás. Después de la operación, la nueva cola conserva `siguiente === null`.
 
-## MiniReto 4: complejidades
+## MiniReto 4: complejidades de lista y arreglo
 
 | Operación | Lista enlazada | Arreglo |
 |---|---:|---:|
-| Agregar al final | O(1), manteniendo referencia a cola | O(1) amortizado |
-| Agregar al inicio | O(1) | O(n), hay que desplazar elementos |
+| Agregar al final | O(1), con referencia a cola | O(1) amortizado |
+| Agregar al inicio | O(1) | O(n), desplaza elementos |
 | Acceder a la atención número k | O(n) | O(1) |
 | Buscar por condición | O(n) | O(n) |
-| Eliminar la primera | O(1) | O(n), hay que desplazar elementos |
+| Eliminar la primera | O(1) | O(n), desplaza elementos |
 
-El registro usa un `Map` para localizar el historial de cada mascota y una `ListaEnlazada` para mantener sus atenciones en orden de registro.
+El registro usa un `Map` para localizar el historial de cada mascota y una lista enlazada para conservar sus atenciones en orden.
 
 ## MiniReto 5: cola FIFO
 
@@ -135,12 +132,12 @@ Lola fue el primer turno y salió primero. `encolar` agrega después de `final`;
 
 ### Comparación de rendimiento: 100.000 turnos
 
-Se mide el ciclo completo de encolar 100.000 objetos y desencolarlos todos con `console.time` en `node pruebas/cola.js`. Las cifras son las observadas al ejecutar el script y pueden variar según el equipo:
+`node pruebas/cola.js` mide encolar 100.000 objetos y desencolarlos todos con `console.time`. Una ejecución observada (los tiempos varían según el equipo):
 
 | Implementación | Tiempo medido |
 |---|---:|
-| Cola enlazada (`encolar` + `desencolar`) | 39,309 ms |
-| Arreglo (`push` + `shift`) | 866,376 ms |
+| Cola enlazada (`encolar` + `desencolar`) | 17,843 ms |
+| Arreglo (`push` + `shift`) | 816,76 ms |
 
 | Operación | Cola enlazada | Arreglo |
 |---|---:|---:|
@@ -149,11 +146,11 @@ Se mide el ciclo completo de encolar 100.000 objetos y desencolarlos todos con `
 | Ver el frente | O(1) | O(1) |
 | Consultar tamaño | O(1) | O(1) |
 
-La cola enlazada conserva referencias a `frente` y `final`, así que encolar y desencolar actualizan una cantidad constante de enlaces. `shift()` mueve los elementos que quedan; por eso una secuencia completa de 100.000 extracciones puede crecer cuadráticamente, aunque el tiempo concreto depende de la optimización del motor de JavaScript.
+La cola enlazada conserva referencias a `frente` y `final`, así que encolar y desencolar actualizan una cantidad constante de enlaces. Cada `shift()` desplaza los elementos restantes; el ciclo completo puede costar O(n²).
 
 ## MiniReto 6: prioridad y simulación manual
 
-Cada atención dura 20 minutos y solo se puede llamar a turnos que ya llegaron. El servicio no se interrumpe; al quedar libre el consultorio, se atiende primero la urgencia pendiente más antigua y, si no hay urgencias, la consulta general más antigua.
+Cada atención dura 20 minutos y solo se puede llamar a turnos que ya llegaron. La atención en curso no se interrumpe; al quedar libre el consultorio, se atiende la urgencia pendiente más antigua y, si no hay urgencias, la consulta general más antigua.
 
 | Orden | Mascota | Tipo | Llegada | Inicio | Espera |
 |---:|---|---|---:|---:|---:|
@@ -165,13 +162,13 @@ Cada atención dura 20 minutos y solo se puede llamar a turnos que ya llegaron. 
 | 6 | Simón | General | 08:20 | 09:40 | 80 min |
 | 7 | Nala | General | 08:40 | 10:00 | 80 min |
 
-Promedio de urgencias: `(10 + 15 + 0) / 3 = 8,33 min`. Promedio de consultas generales: `(0 + 75 + 80 + 80) / 4 = 58,75 min`.
+Promedio de urgencias: `(10 + 15 + 0) / 3 = 8,33 min`. Promedio general: `(0 + 75 + 80 + 80) / 4 = 58,75 min`.
 
-La simulación procesa los eventos en orden temporal y registra las llegadas antes de llamar al siguiente turno cuando ambas cosas ocurren al mismo minuto. Así Rocky, que llega a las 09:00, conserva prioridad sobre Max, que ya esperaba.
+La simulación procesa las llegadas antes de llamar al siguiente turno cuando llegada y fin de atención coinciden. Por eso Rocky, que llega a las 09:00, conserva prioridad sobre Max, que ya esperaba.
 
 ## MiniReto 7: traza de deshacer y rehacer
 
-La pila se implementa con nodos: `apilar` y `desapilar` son O(1), sin desplazar elementos. En la tabla, el extremo derecho de cada pila es el tope.
+La pila se implementa con nodos: `apilar` y `desapilar` son O(1). En la tabla, el extremo derecho de cada pila es el tope.
 
 | Paso | Acción | Historial de Lola | Pila deshacer | Pila rehacer |
 |---:|---|---|---|---|
@@ -184,18 +181,97 @@ La pila se implementa con nodos: `apilar` y `desapilar` son O(1), sin desplazar 
 | 7 | Agregar C | A, B, C | agregar A; agregar B; agregar C | — |
 | 8 | Rehacer | A, B, C | agregar A; agregar B; agregar C | — (sin efecto) |
 
-Una acción nueva borra la pila de rehacer. Deshacer y rehacer con su pila vacía devuelven `false` y no cambian el historial.
+Una acción nueva borra la pila de rehacer. Deshacer y rehacer con su pila vacía no cambian el historial.
 
-## MiniReto 8: estructuras integradas en v0.2
+## MiniReto 8: integración v0.2
 
-| Estructura | Principio | Uso en Patitas | Operaciones principales |
+| Estructura | Principio | Uso | Operaciones principales |
 |---|---|---|---|
-| `Nodo` | Referencia secuencial | Enlaza un dato con el siguiente | Crear y enlazar: O(1) |
-| `ListaEnlazada` | Secuencial | Historial clínico por mascota | Agregar al inicio/final: O(1); buscar/eliminar: O(n) |
-| `Cola` | FIFO | Turnos de recepción | Encolar/desencolar/frente/tamaño: O(1) |
-| Dos colas en `Recepcion` | Prioridad + FIFO | Atiende urgencias antes que generales, manteniendo orden interno | Registrar/llamar: O(1) |
-| `Pila` | LIFO | Historial de acciones reversibles | Apilar/desapilar/tope/tamaño: O(1) |
-| Dos pilas en `Editor` | LIFO | Deshacer y rehacer cambios clínicos | Guardar acción: O(1); revertir una edición en la lista: O(n) |
-| `Map` del registro | Búsqueda por clave | Localiza historial por mascota | Consultar/crear por nombre: O(1) promedio |
+| `Nodo` | Referencias | Enlaza datos | Crear/enlazar O(1) |
+| `ListaEnlazada` | Secuencial | Historial por mascota | Agregar O(1); buscar/eliminar O(n) |
+| `Cola` | FIFO | Turnos de recepción | Encolar/desencolar O(1) |
+| `Recepcion` | Prioridad + FIFO | Urgencias antes que generales | Registrar/llamar O(1) |
+| `Pila` | LIFO | Acciones reversibles | Apilar/desapilar O(1) |
+| `Editor` | Dos pilas LIFO | Deshacer/rehacer historiales | Guardar acción O(1); revertir O(n) |
+| `Map` | Clave-valor | Encontrar historial por mascota | O(1) promedio |
 
-La simulación final compara el reporte calculado con la traza manual anterior. Las siete atenciones terminan en sus historiales correctos; la prueba de sala vacía devuelve `null` y muestra un mensaje en vez de fallar.
+La simulación prioriza solo entre turnos que ya llegaron. La corrección de la atención mal asignada deshace el registro equivocado y deja únicamente las siete atenciones en los historiales correspondientes. Llamar con sala vacía devuelve `null` sin fallar.
+
+## MiniReto 9: catálogo recursivo
+
+Las funciones recorren `subcategorias` con `for...of`; su caso base evita descender cuando la categoría no existe o no tiene hijas.
+
+| Función | Caso base | Reducción | Combinación |
+|---|---|---|---|
+| `contarServicios` | Categoría inválida: 0; sin hijas, no hay llamadas adicionales | Contar cada subcategoría | Servicios locales + sumas hijas |
+| `listarCatalogo` | Categoría inválida: no imprime | Llamar con cada hija y `nivel + 1` | Imprimir nombre, servicios y precios con `" ".repeat(...)` |
+| `profundidad` | Categoría inválida: 0 | Calcular profundidad de cada hija | 1 + máximo de las profundidades hijas |
+
+El catálogo inicial tiene 9 servicios y profundidad 3. Al añadir `Oftalmología` bajo `Consultas > Especializada`, con `Evaluación ocular` a $75.000, el conteo pasa a 10 y la profundidad a 4; las funciones lo encuentran sin cambiar su implementación.
+
+### Traza de `contarServicios(Cirugías)`
+
+```text
+contarServicios(Cirugías)
+  servicios locales: 0
+  contarServicios(Esterilización)
+    servicios locales: 2
+    no tiene subcategorías -> retorna 2
+  contarServicios(Limpieza dental)
+    servicios locales: 1
+    no tiene subcategorías -> retorna 1
+  combina: 0 + 2 + 1
+retorna 3
+```
+
+## MiniReto 10: búsqueda, rutas y paquetes
+
+| Función | Caso base | Reducción y resultado |
+|---|---|---|
+| `buscarServicio` | Categoría inexistente: `null` | Examina servicios locales; visita hijas solo si aún no encontró, y retorna inmediatamente al hallar coincidencia |
+| `rutaDeServicio` | Categoría inexistente: `null` | Busca en cada hija y ante éxito antepone el nombre de la categoría actual |
+| `sumarServicios` | Categoría inexistente o sin datos: 0 | Suma precios locales y los subtotales de las hijas |
+| `precioPaquete` | Delegado a suma de categoría | Aplica el 10 % una sola vez al subtotal completo |
+| `serviciosEnRango` | Categoría inexistente: arreglo vacío | Combina servicios locales dentro del rango con resultados de cada hija |
+
+`rutaDeServicio(catalogo, "Gata")` da `Patitas > Cirugías > Esterilización > Gata`. Un nombre inexistente, como “Peluquería”, devuelve `null`. El paquete Cirugías suma $780.000 y queda en $702.000.
+
+Error de aplicar el descuento en cada nivel: Esterilización ($700.000) se convertiría en $630.000 y Limpieza dental ($150.000) en $135.000; después Cirugías volvería a descontar el subtotal de $765.000 y produciría **$688.500**, que es incorrecto. Se debe sumar primero ($780.000) y descontar una sola vez: **$702.000**.
+
+El rango inclusivo de $80.000 a $150.000 en el catálogo original devuelve cinco servicios: Consulta a domicilio, Dermatología, Cardiología, Con anestesia y Triple felina.
+
+## MiniReto 11: operaciones recursivas en la lista
+
+Cada auxiliar usa `nodo === null` como caso base y reduce el problema a `nodo.siguiente`.
+
+| Operación | Iterativa: tiempo / espacio | Recursiva: tiempo / espacio |
+|---|---|---|
+| Contar nodos | O(n) / O(1) | O(n) / O(n) pila |
+| Sumar costos | O(n) / O(1) | O(n) / O(n) pila |
+| Buscar por condición | O(n) / O(1) | O(n) / O(n) pila |
+| Imprimir al revés | O(n) / O(n) con pila auxiliar | O(n) / O(n) pila de llamadas |
+
+`imprimirAlReves` primero desciende hasta el final y luego imprime durante el retorno; la pila de llamadas conserva implícitamente el orden de los nodos, sin arreglos ni pila explícita.
+
+Las pruebas comparan tamaño, costo y búsqueda iterativos/recursivos en Lola, Toby y Mía. Al intentar `tamanioRecursivo()` sobre una lista de 100.000 nodos se produce `RangeError: Maximum call stack size exceeded`: la recursión necesita O(n) marcos de pila y el motor de JavaScript limita su profundidad.
+
+**Decisión para el motor:** mantener tamaño, suma y búsqueda iterativos en producción, pues conservan O(1) memoria y no desbordan la pila con historiales largos. Se conserva `imprimirAlReves` recursivo como demostración requerida; para historiales masivos convendría una alternativa iterativa con memoria auxiliar explícita y controlada.
+
+## MiniReto 12: cierre v1.0
+
+| MiniReto | Aporte | Elección aplicada |
+|---:|---|---|
+| 1 | Nodo y cadena manual | `Nodo` como unidad enlazable |
+| 2 | Inserciones al inicio/final | Lista con cabeza y cola |
+| 3 | Buscar, insertar y eliminar | Lista con actualización de enlaces |
+| 4 | Historiales por mascota | `Map` de listas enlazadas |
+| 5 | Turnos FIFO | Cola basada en nodos |
+| 6 | Prioridad y tiempos | Dos colas y simulación por eventos |
+| 7 | Corregir cambios | Pila LIFO y `Editor` con dos pilas |
+| 8 | Integrar recepción e historial | Simulación v0.2 |
+| 9 | Categorías anidadas | Recorrido recursivo del catálogo |
+| 10 | Rutas y paquetes | Búsqueda, ruta, suma y filtro recursivos |
+| 11 | Recursión sobre historiales | Comparación con operaciones iterativas |
+| 12 | Demostración final y pruebas | `demo.js`, `pruebas/todo.js` y módulos organizados |
+
+La cola se usa donde importa el orden de llegada; la pila, para revertir la acción más reciente; la lista enlazada, para historiales secuenciales; el `Map`, para ubicar una mascota; y la recursión, para jerarquías de profundidad variable. La demostración se ejecuta con `node demo.js` y la comprobación integrada con `node pruebas/todo.js`.

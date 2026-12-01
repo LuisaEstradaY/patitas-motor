@@ -1,40 +1,57 @@
-# Patitas Motor v0.2
+# Motor Patitas v1.0
 
-Proyecto educativo de historiales clínicos veterinarios. Empieza con nodos enlazados manualmente y evoluciona a una lista enlazada y un registro de historiales por mascota.
+Motor educativo para historiales clínicos veterinarios, recepción con prioridad de urgencias, corrección de registros y catálogo recursivo de servicios. El proyecto está escrito en JavaScript con módulos CommonJS, sin dependencias externas.
 
-## Estructura
+## Estructura del proyecto
 
-- `src/Nodo.js`: nodo que almacena una atención y una referencia al siguiente nodo.
-- `src/ListaEnlazada.js`: lista enlazada con cabeza, cola, tamaño, inserción, búsqueda, eliminación y recorrido.
-- `src/RegistroClinico.js`: registro que administra una lista enlazada por mascota.
-- `src/Cola.js`: cola FIFO enlazada para turnos.
-- `src/Recepcion.js`: recepción con prioridad de urgencias y FIFO por tipo.
-- `src/Pila.js`: pila enlazada LIFO.
-- `src/Editor.js`: edición de historiales con deshacer y rehacer.
-- `src/reporte.js`: carga los historiales de Lola, Toby y Mía e imprime atenciones, totales y última vacunación.
-- `src/simulacion.js`: simulación de llegadas, prioridades, tiempos de espera y registro de atenciones.
-- `pruebas/nodos.js`: ejemplo de nodos enlazados manualmente y recorrido.
-- `pruebas/lista.js`: pruebas de inserciones y casos borde de búsqueda, inserción y eliminación.
-- `pruebas/cola.js`, `pruebas/recepcion.js`, `pruebas/editor.js`, `pruebas/simulacion.js`: pruebas de cola, prioridad, deshacer/rehacer e integración.
-- `bitacora.md`: diagramas, explicación del enlace perdido y análisis de complejidad.
+- `src/estructuras/`: `Nodo`, `ListaEnlazada`, `Cola` y `Pila`.
+- `src/dominio/`: `RegistroClinico`, `Recepcion`, `Editor` y el catálogo con sus funciones recursivas.
+- `demo.js`: demostración integrada del catálogo, la recepción, las correcciones y los historiales.
+- `pruebas/`: pruebas manuales automatizadas por estructura y flujo.
+- `bitacora.md`: diagramas, cálculos, trazas recursivas y análisis de complejidad.
 
-## Requisitos
+Los módulos anteriores en `src/` se conservan como rutas de compatibilidad; las implementaciones oficiales están organizadas en `estructuras/` y `dominio/`.
 
-Node.js. No se necesitan dependencias externas.
-
-## Ejecución
+## Ejecutar
 
 Desde la raíz del proyecto:
 
 ```bash
-node pruebas/nodos.js
-node pruebas/lista.js
-node pruebas/cola.js
-node pruebas/recepcion.js
-node pruebas/editor.js
-node pruebas/simulacion.js
-node src/reporte.js
-node src/simulacion.js
+node demo.js
+node pruebas/todo.js
 ```
 
-Las pruebas usan las aserciones integradas de Node.js y terminan con error si una comprobación falla. `pruebas/cola.js` también compara el tiempo total de 100.000 encolados y desencolados con una cola enlazada y con `push`/`shift`; las mediciones varían según el equipo.
+Pruebas más detalladas:
+
+```bash
+node pruebas/catalogo.js
+node pruebas/recursion.js
+node pruebas/cola.js
+node pruebas/editor.js
+node pruebas/recepcion.js
+node pruebas/simulacion.js
+node src/reporte.js
+```
+
+`pruebas/todo.js` imprime `OK` o `FALLA` para cada comprobación. `pruebas/recursion.js` comprueba el desbordamiento esperado al recorrer recursivamente 100.000 nodos. `pruebas/cola.js` mide 100.000 encolados y desencolados; los tiempos cambian según el equipo.
+
+## Estructuras y complejidad
+
+| Estructura | Operaciones principales | Complejidad |
+|---|---|---|
+| `Nodo` | Crear nodo, enlazar `siguiente` | O(1) tiempo y espacio por nodo |
+| `ListaEnlazada` | Agregar al inicio/final | O(1) tiempo y espacio |
+| `ListaEnlazada` | Buscar, insertar después de un nodo, eliminar | O(n) tiempo, O(1) espacio iterativo |
+| `ListaEnlazada` | Recorrer, contar costo iterativamente | O(n) tiempo, O(1) espacio |
+| `ListaEnlazada` | `tamanioRecursivo`, `costoTotalRecursivo`, `buscarRecursivo` | O(n) tiempo y O(n) espacio de pila |
+| `ListaEnlazada` | `imprimirAlReves` | O(n) tiempo y O(n) espacio de pila |
+| `Cola` | Encolar, desencolar, ver frente, consultar tamaño | O(1) tiempo y espacio adicional O(1) por operación |
+| `Pila` | Apilar, desapilar, ver tope, consultar tamaño | O(1) tiempo y espacio adicional O(1) por operación |
+| `Map` de `RegistroClinico` | Registrar y obtener historial por mascota | O(1) promedio para localizar la clave |
+| `Recepcion` | Registrar llegada, llamar siguiente | O(1), usando colas FIFO para urgencias y generales |
+| `Editor` | Agregar acción | O(1); borrar pila de rehacer puede costar O(k) para k acciones descartadas |
+| `Editor` | Eliminar, deshacer o rehacer una atención | O(n) en el peor caso por actualizar/buscar en la lista |
+| Catálogo recursivo | Contar, listar, buscar, obtener ruta, profundidad, precio de paquete | O(n) tiempo y O(h) pila, donde h es la profundidad |
+| Catálogo recursivo | Filtrar servicios por rango | O(n + r) tiempo y O(h + r) espacio, con r resultados |
+
+La cola resuelve la regla FIFO de recepción; la pila conserva el orden LIFO de las acciones reversibles; la lista enlazada mantiene cada historial secuencialmente; el `Map` indexa historiales por mascota; y la recursión permite procesar categorías y subcategorías de cualquier profundidad.
