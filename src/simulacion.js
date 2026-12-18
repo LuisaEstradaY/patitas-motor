@@ -1,6 +1,6 @@
-const Editor = require("./Editor");
-const Recepcion = require("./Recepcion");
-const RegistroClinico = require("./RegistroClinico");
+const Editor = require("./dominio/Editor");
+const Recepcion = require("./dominio/Recepcion");
+const RegistroClinico = require("./dominio/RegistroClinico");
 
 const DURACION_ATENCION = 20;
 const llegadas = [
@@ -83,7 +83,7 @@ function formatearHora(minutoDesdeLasOcho) {
     return `${String(horas).padStart(2, "0")}:${String(minutos).padStart(2, "0")}`;
 }
 
-function simularManana() {
+function simularManana({ mostrar = true } = {}) {
     const recepcion = new Recepcion();
     const registro = new RegistroClinico();
     const editor = new Editor(registro);
@@ -125,9 +125,11 @@ function simularManana() {
             };
             if (!errorCorregido) {
                 editor.agregar("Mascota equivocada", atencionClinica);
-                console.log(
-                    "\nCorrección: se registró por error una atención en 'Mascota equivocada'; se deshace."
-                );
+                if (mostrar) {
+                    console.log(
+                        "\nCorrección: se registró por error una atención en 'Mascota equivocada'; se deshace."
+                    );
+                }
                 editor.deshacer();
                 editor.agregar(turno.mascota, atencionClinica);
                 errorCorregido = true;
@@ -149,35 +151,37 @@ function simularManana() {
         }
     }
 
-    console.log("\nReporte de atención:");
-    for (const atencion of atenciones) {
-        console.log(
-            `${atencion.mascota} (${atencion.tipo}) | llegó ${atencion.horaLlegada} | atención ${formatearHora(atencion.minutoInicio)} | espera ${atencion.minutosEspera} min`
-        );
-    }
-
-    for (const tipo of ["Urgencia", "General"]) {
-        const grupo = atenciones.filter((atencion) => atencion.tipo === tipo);
-        const promedio =
-            grupo.reduce((total, atencion) => total + atencion.minutosEspera, 0) /
-            grupo.length;
-        console.log(`Espera promedio ${tipo.toLowerCase()}: ${promedio.toFixed(2)} min`);
-    }
-
-    console.log("\nHistoriales finales:");
-    for (const mascota of registro.obtenerMascotas()) {
-        const historial = registro.obtenerHistorial(mascota);
-        console.log(
-            `${mascota}: ${historial.aArreglo().map((atencion) => atencion.motivo).join("; ")}`
-        );
-    }
-
     const turnoVacio = recepcion.llamarSiguiente();
-    console.log(
-        turnoVacio === null
-            ? "\nSala vacía: no hay turnos pendientes."
-            : `\nSiguiente turno: ${turnoVacio.mascota}`
-    );
+    if (mostrar) {
+        console.log("\nReporte de atención:");
+        for (const atencion of atenciones) {
+            console.log(
+                `${atencion.mascota} (${atencion.tipo}) | llegó ${atencion.horaLlegada} | atención ${formatearHora(atencion.minutoInicio)} | espera ${atencion.minutosEspera} min`
+            );
+        }
+
+        for (const tipo of ["Urgencia", "General"]) {
+            const grupo = atenciones.filter((atencion) => atencion.tipo === tipo);
+            const promedio =
+                grupo.reduce((total, atencion) => total + atencion.minutosEspera, 0) /
+                grupo.length;
+            console.log(`Espera promedio ${tipo.toLowerCase()}: ${promedio.toFixed(2)} min`);
+        }
+
+        console.log("\nHistoriales finales:");
+        for (const mascota of registro.obtenerMascotas()) {
+            const historial = registro.obtenerHistorial(mascota);
+            console.log(
+                `${mascota}: ${historial.aArreglo().map((atencion) => atencion.motivo).join("; ")}`
+            );
+        }
+
+        console.log(
+            turnoVacio === null
+                ? "\nSala vacía: no hay turnos pendientes."
+                : `\nSiguiente turno: ${turnoVacio.mascota}`
+        );
+    }
 
     return { atenciones, registro, recepcion, editor };
 }
