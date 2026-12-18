@@ -61,6 +61,33 @@ class ListaEnlazada {
         return this.tamanio;
     }
 
+    tamanioRecursivo() {
+        const contar = (nodo) =>
+            nodo === null ? 0 : 1 + contar(nodo.siguiente);
+        return contar(this.cabeza);
+    }
+
+    costoTotal() {
+        let total = 0;
+        this.recorrer((dato) => {
+            if (Number.isFinite(dato?.costo)) {
+                total += dato.costo;
+            }
+        });
+        return total;
+    }
+
+    costoTotalRecursivo() {
+        const sumar = (nodo) => {
+            if (nodo === null) {
+                return 0;
+            }
+            const costo = Number.isFinite(nodo.dato?.costo) ? nodo.dato.costo : 0;
+            return costo + sumar(nodo.siguiente);
+        };
+        return sumar(this.cabeza);
+    }
+
     buscar(condicion) {
         this.validarCondicion(condicion);
 
@@ -72,6 +99,20 @@ class ListaEnlazada {
             actual = actual.siguiente;
         }
         return null;
+    }
+
+    buscarRecursivo(condicion) {
+        this.validarCondicion(condicion);
+        const buscarDesde = (nodo) => {
+            if (nodo === null) {
+                return null;
+            }
+            if (condicion(nodo.dato)) {
+                return nodo.dato;
+            }
+            return buscarDesde(nodo.siguiente);
+        };
+        return buscarDesde(this.cabeza);
     }
 
     insertarDespuesDe(condicion, dato) {
@@ -124,6 +165,17 @@ class ListaEnlazada {
             actual = actual.siguiente;
         }
         return null;
+    }
+
+    imprimirAlReves() {
+        const imprimirDesde = (nodo) => {
+            if (nodo === null) {
+                return;
+            }
+            imprimirDesde(nodo.siguiente);
+            console.log(nodo.dato);
+        };
+        imprimirDesde(this.cabeza);
     }
 
     validarCondicion(condicion) {
