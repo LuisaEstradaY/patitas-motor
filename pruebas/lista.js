@@ -62,5 +62,63 @@ const c = { id: "C" };
     agregarYVerificar(lista, c, [c, b, a], "inicio con varios nodos", "agregarAlInicio");
 }
 
+// Operaciones de búsqueda, inserción intermedia y eliminación en casos borde.
+{
+    const lista = new ListaEnlazada();
+    assert.equal(lista.eliminar((dato) => dato.id === "A"), null);
+    verificarLista(lista, [], "eliminar en lista vacía");
+}
+{
+    const lista = new ListaEnlazada();
+    lista.agregarAlFinal(a);
+    assert.equal(lista.eliminar((dato) => dato.id === "A"), a);
+    verificarLista(lista, [], "eliminar único nodo");
+}
+{
+    const lista = new ListaEnlazada();
+    lista.agregarAlFinal(a);
+    lista.agregarAlFinal(b);
+    lista.agregarAlFinal(c);
+    assert.equal(lista.eliminar((dato) => dato.id === "A"), a);
+    verificarLista(lista, [b, c], "eliminar cabeza");
+}
+{
+    const lista = new ListaEnlazada();
+    lista.agregarAlFinal(a);
+    lista.agregarAlFinal(b);
+    lista.agregarAlFinal(c);
+    assert.equal(lista.eliminar((dato) => dato.id === "C"), c);
+    verificarLista(lista, [a, b], "eliminar cola");
+}
+{
+    const lista = new ListaEnlazada();
+    lista.agregarAlFinal(a);
+    lista.agregarAlFinal(b);
+    assert.equal(lista.eliminar((dato) => dato.id === "no existe"), null);
+    verificarLista(lista, [a, b], "eliminar dato inexistente");
+}
+{
+    const lista = new ListaEnlazada();
+    lista.agregarAlFinal(a);
+    lista.agregarAlFinal(b);
+    assert.equal(
+        lista.insertarDespuesDe((dato) => dato.id === "B", c),
+        true
+    );
+    verificarLista(lista, [a, b, c], "insertar después de la cola");
+}
 
-console.log("Pruebas de ListaEnlazada: inserciones pasaron.");
+{
+    const lista = new ListaEnlazada();
+    lista.agregarAlFinal(a);
+    lista.agregarAlFinal(b);
+    assert.equal(lista.buscar((dato) => dato.id === "B"), b);
+    assert.equal(lista.buscar((dato) => dato.id === "inexistente"), null);
+    let cantidadRecorrida = 0;
+    lista.recorrer(() => {
+        cantidadRecorrida++;
+    });
+    assert.equal(cantidadRecorrida, 2);
+}
+
+console.log("Pruebas de ListaEnlazada: todas pasaron.");
